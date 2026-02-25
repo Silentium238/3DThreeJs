@@ -13,16 +13,15 @@ import {
   findNearestObjectBelow,
   canStackOn
 } from '../utils/collisionDetection'
+import { FLOOR_LEVEL, OBJECT_SIZE, DEFAULT_FLOOR_SIZE, DEFAULT_FLOOR_COLOR, SCENE_BACKGROUND_COLOR } from '../constants/sceneConstants'
+import { OBJECT_TYPES } from '../constants/objectTypes'
+import { FLOOR_COLORS } from '../constants/floorColors'
+import { AVAILABLE_MODELS } from '../constants/availableModels'
+import { OBJECT_PRICES } from '../constants/objectPrices'
 import './Scene3D.css'
 
-// Импорт 3D моделей с использованием ?url для Vite
-import houseBlocky from '../assets/дом_блочный.glb?url'
-import houseTimber from '../assets/дом_из_бруса.glb?url'
 // Импорт логотипа
 import logo from '../assets/logo.jpeg'
-
-const FLOOR_LEVEL = 0
-const OBJECT_SIZE = 1
 
 function Scene3D() {
   const mountRef = useRef(null)
@@ -46,13 +45,16 @@ function Scene3D() {
   const [selectedModel, setSelectedModel] = useState(null)
   const [activeTab, setActiveTab] = useState('primitives') // 'primitives' или 'models'
   const [isMenuOpen, setIsMenuOpen] = useState(true)
-  const [floorColor, setFloorColor] = useState('#444444')
+  const [floorColor, setFloorColor] = useState(DEFAULT_FLOOR_COLOR)
   const [isLoadingModel, setIsLoadingModel] = useState(false)
   const [showOrderModal, setShowOrderModal] = useState(false)
   const [isInfoPanelCollapsed, setIsInfoPanelCollapsed] = useState(true) // По умолчанию свернута
-  const [floorSize, setFloorSize] = useState(50) // Размер поля по умолчанию
+  const [floorSize, setFloorSize] = useState(DEFAULT_FLOOR_SIZE) // Размер поля по умолчанию
   const [showFloorAlert, setShowFloorAlert] = useState(false)
   const [floorAlertMessage, setFloorAlertMessage] = useState('')
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [phoneError, setPhoneError] = useState('')
   const overlapHelpersRef = useRef([])
   const floorMaterialRef = useRef(null)
   const floorRef = useRef(null)
@@ -66,7 +68,7 @@ function Scene3D() {
 
     // Создание сцены
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x222222)
+    scene.background = new THREE.Color(SCENE_BACKGROUND_COLOR)
     sceneRef.current = scene
 
     // Перспективная камера (для 3D режима)
@@ -619,18 +621,7 @@ function Scene3D() {
     
     // Если не найдено свободное место
     if (!position) {
-      const objectTypesList = [
-        { id: 'box', name: 'Куб' },
-        { id: 'sphere', name: 'Сфера' },
-        { id: 'cylinder', name: 'Цилиндр' },
-        { id: 'cone', name: 'Конус' },
-        { id: 'torus', name: 'Тор' },
-        { id: 'octahedron', name: 'Октаэдр' },
-        { id: 'tetrahedron', name: 'Тетраэдр' },
-        { id: 'dodecahedron', name: 'Додекаэдр' },
-        { id: 'icosahedron', name: 'Икосаэдр' }
-      ]
-      const objectType = objectTypesList.find(t => t.id === selectedObjectType)
+      const objectType = OBJECT_TYPES.find(t => t.id === selectedObjectType)
       const objectName = objectType?.name || selectedObjectType
       
       // Освобождаем ресурсы
@@ -645,7 +636,7 @@ function Scene3D() {
 
     // Проверяем, помещается ли объект в пределах поля
     if (!isObjectWithinFloorBounds(mesh, position)) {
-      const objectType = objectTypes.find(t => t.id === selectedObjectType)
+      const objectType = OBJECT_TYPES.find(t => t.id === selectedObjectType)
       const objectName = objectType?.name || selectedObjectType
       const objectId = Date.now()
       
@@ -703,6 +694,42 @@ function Scene3D() {
       return prev
     })
   }, [])
+
+  // Удаление всех объектов
+  const removeAllObjects = useCallback(() => {
+    if (!sceneRef.current || objects.length === 0) return
+
+    // Удаляем все объекты из сцены и освобождаем ресурсы
+    objects.forEach(obj => {
+      sceneRef.current.remove(obj.mesh)
+      
+      // Очищаем геометрию и материалы для освобождения памяти
+      if (obj.mesh.isMesh) {
+        obj.mesh.geometry?.dispose()
+        if (obj.mesh.material) {
+          const materials = Array.isArray(obj.mesh.material) 
+            ? obj.mesh.material 
+            : [obj.mesh.material]
+          materials.forEach(mat => mat.dispose())
+        }
+      } else if (obj.mesh.isGroup) {
+        // Для моделей (Group) очищаем все дочерние элементы
+        obj.mesh.traverse((child) => {
+          if (child.isMesh) {
+            child.geometry?.dispose()
+            if (child.material) {
+              const materials = Array.isArray(child.material) 
+                ? child.material 
+                : [child.material]
+              materials.forEach(mat => mat.dispose())
+            }
+          }
+        })
+      }
+    })
+    
+    setObjects([])
+  }, [objects])
 
   // Добавление 3D модели
   const addModel = useCallback(() => {
@@ -1220,52 +1247,6 @@ function Scene3D() {
     }
   }, [handleMouseDown, handleMouseMove, handleMouseUp])
 
-  const objectTypes = [
-    { id: 'box', name: 'Куб', icon: '⬜' },
-    { id: 'sphere', name: 'Сфера', icon: '⚪' },
-    { id: 'cylinder', name: 'Цилиндр', icon: '🔵' },
-    { id: 'cone', name: 'Конус', icon: '🔺' },
-    { id: 'torus', name: 'Тор', icon: '⭕' },
-    { id: 'octahedron', name: 'Октаэдр', icon: '🔷' },
-    { id: 'tetrahedron', name: 'Тетраэдр', icon: '🔸' },
-    { id: 'dodecahedron', name: 'Додекаэдр', icon: '🔶' },
-    { id: 'icosahedron', name: 'Икосаэдр', icon: '🔹' }
-  ]
-
-  const floorColors = [
-    { id: 'gray', name: 'Серый', value: '#444444' },
-    { id: 'dark-gray', name: 'Темно-серый', value: '#2a2a2a' },
-    { id: 'light-gray', name: 'Светло-серый', value: '#666666' },
-    { id: 'blue', name: 'Синий', value: '#1e3a8a' },
-    { id: 'green', name: 'Зеленый', value: '#166534' },
-    { id: 'red', name: 'Красный', value: '#991b1b' },
-    { id: 'purple', name: 'Фиолетовый', value: '#581c87' },
-    { id: 'brown', name: 'Коричневый', value: '#78350f' },
-    { id: 'black', name: 'Черный', value: '#000000' },
-    { id: 'white', name: 'Белый', value: '#ffffff' }
-  ]
-
-  const availableModels = [
-    { id: 'house-blocky', name: 'Дом блочный', path: houseBlocky, icon: '' },
-    { id: 'house-timber', name: 'Дом из бруса', path: houseTimber, icon: '' }
-  ]
-
-  // Цены объектов в долларах
-  const objectPrices = {
-    box: 10,
-    sphere: 12,
-    cylinder: 15,
-    cone: 14,
-    torus: 18,
-    octahedron: 16,
-    tetrahedron: 13,
-    dodecahedron: 20,
-    icosahedron: 22,
-    model: {
-      'Дом блочный': 500,
-      'Дом из бруса': 600
-    }
-  }
 
   // Расчет суммы заказа
   const calculateOrderTotal = useCallback(() => {
@@ -1275,22 +1256,22 @@ function Scene3D() {
     objects.forEach((obj) => {
       let price = 0
       if (obj.type === 'model') {
-        price = objectPrices.model[obj.modelName] || 400
+        price = OBJECT_PRICES.model[obj.modelName] || 400
       } else {
-        price = objectPrices[obj.type] || 10
+        price = OBJECT_PRICES[obj.type] || 10
       }
       total += price
       orderItems.push({
         id: obj.id,
         name: obj.type === 'model' 
           ? obj.modelName || '3D Модель'
-          : objectTypes.find(t => t.id === obj.type)?.name || obj.type,
+          : OBJECT_TYPES.find(t => t.id === obj.type)?.name || obj.type,
         price: price
       })
     })
 
     return { total, items: orderItems }
-  }, [objects, objectTypes])
+  }, [objects])
 
   // Обработка оформления заказа
   const handleOrderClick = useCallback(() => {
@@ -1299,20 +1280,118 @@ function Scene3D() {
       return
     }
     setShowOrderModal(true)
+    // Сбрасываем поля при открытии модального окна
+    setCustomerName('')
+    setCustomerPhone('')
+    setPhoneError('')
   }, [objects])
+
+  // Форматирование телефона в формате +375 (44) 123-45-66
+  const formatPhoneNumber = useCallback((value) => {
+    // Удаляем все нецифровые символы, кроме +
+    let digits = value.replace(/[^\d+]/g, '')
+    
+    // Если начинается не с +375, добавляем +375
+    if (!digits.startsWith('+375')) {
+      // Если начинается с 375, добавляем +
+      if (digits.startsWith('375')) {
+        digits = '+' + digits
+      } else if (digits.startsWith('80') || digits.startsWith('0')) {
+        // Если начинается с 80 или 0, заменяем на +375
+        digits = '+375' + digits.substring(2)
+      } else if (digits.length > 0 && !digits.startsWith('+')) {
+        // Если есть цифры, но нет +, добавляем +375
+        digits = '+375' + digits
+      } else if (digits.length === 0) {
+        return ''
+      } else {
+        digits = '+375' + digits.replace(/^\+/, '')
+      }
+    }
+    
+    // Ограничиваем длину (максимум 13 цифр после +375)
+    const phoneDigits = digits.replace(/\D/g, '')
+    if (phoneDigits.length > 13) {
+      digits = '+375' + phoneDigits.substring(3, 13)
+    }
+    
+    // Форматируем: +375 (XX) XXX-XX-XX
+    if (digits.length <= 4) {
+      return digits // +375
+    } else if (digits.length <= 7) {
+      return digits.substring(0, 4) + ' (' + digits.substring(4)
+    } else if (digits.length <= 10) {
+      return digits.substring(0, 4) + ' (' + digits.substring(4, 6) + ') ' + digits.substring(6)
+    } else if (digits.length <= 12) {
+      return digits.substring(0, 4) + ' (' + digits.substring(4, 6) + ') ' + digits.substring(6, 9) + '-' + digits.substring(9)
+    } else {
+      return digits.substring(0, 4) + ' (' + digits.substring(4, 6) + ') ' + digits.substring(6, 9) + '-' + digits.substring(9, 11) + '-' + digits.substring(11, 13)
+    }
+  }, [])
+
+  // Обработка изменения телефона
+  const handlePhoneChange = useCallback((e) => {
+    const formatted = formatPhoneNumber(e.target.value)
+    setCustomerPhone(formatted)
+    
+    // Очищаем ошибку при вводе
+    if (phoneError) {
+      setPhoneError('')
+    }
+    
+    // Валидация в реальном времени (опционально)
+    if (formatted.length > 0) {
+      const phoneDigits = formatted.replace(/\D/g, '')
+      if (phoneDigits.length > 0 && (!phoneDigits.startsWith('375') || phoneDigits.length !== 12)) {
+        // Не показываем ошибку пока пользователь вводит
+        // Только если поле заполнено и формат неверный
+        if (formatted.length >= 10) {
+          setPhoneError('Введите корректный номер в формате +375 (XX) XXX-XX-XX')
+        }
+      } else {
+        setPhoneError('')
+      }
+    }
+  }, [formatPhoneNumber, phoneError])
 
   // Обработка оплаты
   const handlePayment = useCallback(() => {
+    // Валидация полей
+    if (!customerName.trim()) {
+      alert('Пожалуйста, введите ваше имя')
+      return
+    }
+    
+    if (!customerPhone.trim()) {
+      alert('Пожалуйста, введите ваш телефон')
+      return
+    }
+    
+    // Валидация телефона в формате +375 (XX) XXX-XX-XX (12 цифр после +375)
+    const phoneDigits = customerPhone.replace(/\D/g, '')
+    if (!phoneDigits.startsWith('375') || phoneDigits.length !== 12) {
+      setPhoneError('Введите корректный номер в формате +375 (XX) XXX-XX-XX')
+      return
+    }
+    
+    // Очищаем ошибку если валидация прошла
+    setPhoneError('')
+    
     setShowOrderModal(false)
     
-    // Создаем красивый Alert
+    // Создаем красивый Alert с информацией о покупателе
+    const orderTotal = calculateOrderTotal().total
     const alertDiv = document.createElement('div')
     alertDiv.className = 'payment-alert'
     alertDiv.innerHTML = `
       <div class="payment-alert-content">
         <div class="payment-alert-icon">✓</div>
         <h2 class="payment-alert-title">Оплата успешно произведена!</h2>
-        <p class="payment-alert-message">Спасибо за ваш заказ. Ваш заказ обрабатывается.</p>
+        <p class="payment-alert-message">
+          Спасибо за ваш заказ, ${customerName}!<br/>
+          Мы свяжемся с вами по телефону ${customerPhone} для уточнения деталей.<br/>
+          Сумма заказа: $${orderTotal}
+        </p>
         <button class="payment-alert-button" onclick="this.closest('.payment-alert').remove()">Закрыть</button>
       </div>
     `
@@ -1324,7 +1403,11 @@ function Scene3D() {
         alertDiv.remove()
       }
     }, 5000)
-  }, [])
+    
+    // Сбрасываем поля после оплаты
+    setCustomerName('')
+    setCustomerPhone('')
+  }, [customerName, customerPhone, calculateOrderTotal])
 
   // Обновление цвета пола
   const handleFloorColorChange = useCallback((colorValue) => {
@@ -1373,7 +1456,7 @@ function Scene3D() {
                   value={selectedObjectType}
                   onChange={(e) => setSelectedObjectType(e.target.value)}
                 >
-                  {objectTypes.map((type) => (
+                  {OBJECT_TYPES.map((type) => (
                     <option key={type.id} value={type.id}>
                       {type.icon} {type.name}
                     </option>
@@ -1400,12 +1483,12 @@ function Scene3D() {
                   className="menu-select"
                   value={selectedModel?.id || ''}
                   onChange={(e) => {
-                    const model = availableModels.find(m => m.id === e.target.value)
+                    const model = AVAILABLE_MODELS.find(m => m.id === e.target.value)
                     setSelectedModel(model || null)
                   }}
                 >
                   <option value="">Выберите модель</option>
-                  {availableModels.map((model) => (
+                  {AVAILABLE_MODELS.map((model) => (
                     <option key={model.id} value={model.id}>
                       {model.icon} {model.name}
                     </option>
@@ -1431,7 +1514,7 @@ function Scene3D() {
               value={floorColor}
               onChange={(e) => handleFloorColorChange(e.target.value)}
             >
-              {floorColors.map((color) => (
+              {FLOOR_COLORS.map((color) => (
                 <option key={color.id} value={color.value}>
                   {color.name}
                 </option>
@@ -1476,10 +1559,10 @@ function Scene3D() {
                 <h3>Состав заказа:</h3>
                 {calculateOrderTotal().items.map((item) => {
                   const obj = objects.find(o => o.id === item.id)
-                  const objectType = objectTypes.find(t => t.id === obj?.type)
+                  const objectType = OBJECT_TYPES.find(t => t.id === obj?.type)
                   const isModel = obj?.type === 'model'
                   const displayIcon = isModel 
-                    ? availableModels.find(m => m.name === obj?.modelName)?.icon || '🏠'
+                    ? AVAILABLE_MODELS.find(m => m.name === obj?.modelName)?.icon || '🏠'
                     : objectType?.icon || '⬜'
                   
                   return (
@@ -1487,6 +1570,13 @@ function Scene3D() {
                       <span className="order-item-icon">{displayIcon}</span>
                       <span className="order-item-name">{item.name}</span>
                       <span className="order-item-price">${item.price}</span>
+                      <button
+                        className="order-item-delete-button"
+                        onClick={() => removeObject(item.id)}
+                        title="Удалить из заказа"
+                      >
+                        ×
+                      </button>
                     </div>
                   )
                 })}
@@ -1494,6 +1584,36 @@ function Scene3D() {
               <div className="order-total">
                 <div className="order-total-label">Итого:</div>
                 <div className="order-total-amount">${calculateOrderTotal().total}</div>
+              </div>
+              
+              {/* Поля для контактной информации */}
+              <div className="order-customer-info">
+                <h3>Контактная информация</h3>
+                <div className="order-input-group">
+                  <label className="order-input-label">Имя *</label>
+                  <input
+                    type="text"
+                    className="order-input"
+                    placeholder="Введите ваше имя"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="order-input-group">
+                  <label className="order-input-label">Телефон *</label>
+                  <input
+                    type="tel"
+                    className={`order-input ${phoneError ? 'order-input-error' : ''}`}
+                    placeholder="+375 (44) 123-45-66"
+                    value={customerPhone}
+                    onChange={handlePhoneChange}
+                    required
+                  />
+                  {phoneError && (
+                    <span className="order-input-error-message">{phoneError}</span>
+                  )}
+                </div>
               </div>
             </div>
             <div className="order-modal-footer">
@@ -1538,13 +1658,13 @@ function Scene3D() {
             <p className="objects-empty">Нет объектов</p>
           ) : (
             objects.map((obj) => {
-              const objectType = objectTypes.find(t => t.id === obj.type)
+              const objectType = OBJECT_TYPES.find(t => t.id === obj.type)
               const isModel = obj.type === 'model'
               const displayName = isModel 
                 ? obj.modelName || '3D Модель'
                 : objectType?.name || obj.type || 'Объект'
               const displayIcon = isModel 
-                ? availableModels.find(m => m.name === obj.modelName)?.icon || '🏠'
+                ? AVAILABLE_MODELS.find(m => m.name === obj.modelName)?.icon || '🏠'
                 : objectType?.icon || '⬜'
               
               return (
@@ -1565,8 +1685,19 @@ function Scene3D() {
             })
           )}
         </div>
-        <div className="objects-count">
-          Всего: {objects.length}
+        <div className="objects-panel-footer">
+          <div className="objects-count">
+            Всего: {objects.length}
+          </div>
+          {objects.length > 0 && (
+            <button
+              className="objects-delete-all-button"
+              onClick={removeAllObjects}
+              title="Удалить все объекты"
+            >
+              Удалить все
+            </button>
+          )}
         </div>
       </div>
 

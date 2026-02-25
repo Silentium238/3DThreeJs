@@ -172,6 +172,7 @@
   background: rgba(255, 255, 255, 0.2);
   outline: none;
   -webkit-appearance: none;
+  appearance: none;
 }
 
 .info-panel input[type="range"]::-webkit-slider-thumb {
@@ -213,7 +214,7 @@
   z-index: 100;
   min-width: 250px;
   max-width: 300px;
-  max-height: calc(100vh - 100px);
+  max-height: calc(100vh - 250px);
   display: flex;
   flex-direction: column;
 }
@@ -300,20 +301,48 @@
 .object-delete-button:hover {
   background: rgba(255, 77, 77, 0.4);
   border-color: #ff4d4d;
-  transform: scale(1.1);
 }
 
-.object-delete-button:active {
-  transform: scale(0.95);
+.objects-panel-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .objects-count {
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
   font-size: 12px;
   color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
+
+.objects-delete-all-button {
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(255, 77, 77, 0.2);
+  border: 1px solid rgba(255, 77, 77, 0.4);
+  color: #ff4d4d;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
   text-align: center;
 }
+
+.objects-delete-all-button:hover {
+  background: rgba(255, 77, 77, 0.4);
+  border-color: #ff4d4d;
+  transform: translateY(-1px);
+}
+
+.objects-delete-all-button:active {
+  transform: translateY(0);
+}
+
 
 /* Кнопка оформления заказа */
 .order-button {
@@ -480,6 +509,34 @@
   text-align: right;
 }
 
+.order-item-delete-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 77, 77, 0.2);
+  border: 1px solid rgba(255, 77, 77, 0.4);
+  color: #ff4d4d;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.order-item-delete-button:hover {
+  background: rgba(255, 77, 77, 0.4);
+  border-color: #ff4d4d;
+  transform: scale(1.1);
+}
+
+.order-item-delete-button:active {
+  transform: scale(0.95);
+}
+
 .order-total {
   display: flex;
   justify-content: space-between;
@@ -501,6 +558,76 @@
   color: #faa461;
   font-size: 28px;
   font-weight: 700;
+}
+
+.order-customer-info {
+  margin-top: 25px;
+  padding-top: 25px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.order-customer-info h3 {
+  color: white;
+  font-size: 18px;
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+
+.order-input-group {
+  margin-bottom: 18px;
+}
+
+.order-input-label {
+  display: block;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.order-input {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: white;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+.order-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.order-input:focus {
+  outline: none;
+  border-color: #faa461;
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 0 3px rgba(250, 164, 97, 0.1);
+}
+
+.order-input:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.order-input-error {
+  border-color: #ff4d4d !important;
+  background: rgba(255, 77, 77, 0.1) !important;
+}
+
+.order-input-error:focus {
+  border-color: #ff4d4d !important;
+  box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.1) !important;
+}
+
+.order-input-error-message {
+  display: block;
+  color: #ff4d4d;
+  font-size: 12px;
+  margin-top: 6px;
+  font-weight: 500;
 }
 
 .order-modal-footer {
